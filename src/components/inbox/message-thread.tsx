@@ -27,6 +27,7 @@ import {
   RefreshCw,
   PanelRightOpen,
   PanelRightClose,
+  MessageCircle,
 } from "lucide-react";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useTranslations } from "next-intl";
@@ -49,6 +50,7 @@ import {
 import { deleteAccountMedia } from "@/lib/storage/upload-media";
 import { TemplatePicker } from "./template-picker";
 import { AiThreadBanner } from "./ai-thread-banner";
+import { HandoffWhatsappDialog } from "./handoff-whatsapp-dialog";
 import { buildReplyPreview } from "./reply-quote";
 import { toast } from "sonner";
 
@@ -169,6 +171,7 @@ export function MessageThread({
   onToggleContactPanel,
 }: MessageThreadProps) {
   const t = useTranslations("Inbox.messageThread");
+  const tHandoff = useTranslations("Inbox.handoffWhatsapp");
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
 
@@ -177,6 +180,7 @@ export function MessageThread({
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  const [handoffOpen, setHandoffOpen] = useState(false);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [reactions, setReactions] = useState<MessageReaction[]>([]);
   // Purely visual spin state for the manual-refresh button. The actual
@@ -965,6 +969,18 @@ export function MessageThread({
             </button>
           )}
 
+          {/* Continue in the executive's own WhatsApp (wa.me deep link
+              with an AI-written opener). Opens the handoff dialog. */}
+          <button
+            type="button"
+            onClick={() => setHandoffOpen(true)}
+            title={tHandoff("button")}
+            className="inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs text-primary hover:bg-muted"
+          >
+            <MessageCircle className="h-3 w-3" />
+            <span className="hidden sm:inline">{tHandoff("button")}</span>
+          </button>
+
           {/* Status dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger className={cn(
@@ -1165,6 +1181,19 @@ export function MessageThread({
         open={templateModalOpen}
         onOpenChange={setTemplateModalOpen}
         onSelect={handleSendTemplate}
+      />
+
+      <HandoffWhatsappDialog
+        open={handoffOpen}
+        onOpenChange={setHandoffOpen}
+        conversation={conversation}
+        contact={contact}
+        profiles={profiles}
+        currentUserId={user?.id}
+        onHandedOff={(patch) => {
+          onAssignChange(conversation.id, patch.assigned_agent_id);
+          onStatusChange(conversation.id, patch.status);
+        }}
       />
     </div>
   );

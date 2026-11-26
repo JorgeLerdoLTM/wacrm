@@ -272,6 +272,23 @@
       "resumed": "IA reanudada.",
       "updateError": "No se pudo actualizar el asistente de IA.",
       "networkError": "No se pudo conectar con el servidor."
+    },
+    "handoffWhatsapp": {
+      "button": "Continuar en WhatsApp",
+      "title": "Continuar en WhatsApp",
+      "description": "Revisa el mensaje y ábrelo en tu WhatsApp. El CRM pausa a Fernanda y guarda la ficha.",
+      "advisorLabel": "Quién toma la conversación",
+      "openingLabel": "Primera línea (fija)",
+      "bodyLabel": "Mensaje (editable)",
+      "loading": "Preparando el mensaje con la conversación...",
+      "fallbackNotice": "No se pudo resumir la conversación con IA. Se usa un mensaje genérico, puedes editarlo.",
+      "createDeal": "Crear trato en \"{pipeline}\" en la etapa Transferido",
+      "noPipeline": "No hay un pipeline con etapa Transferido para esta campaña; no se creará un trato.",
+      "fichaLabel": "Ficha (se guarda como nota del contacto)",
+      "open": "Abrir en WhatsApp",
+      "cancel": "Cancelar",
+      "done": "Conversación continuada en el WhatsApp de {advisor}.",
+      "partialError": "WhatsApp se abrió, pero no se pudo guardar todo en el CRM. Revisa la nota y el trato."
     }
   },
   "Contacts": {

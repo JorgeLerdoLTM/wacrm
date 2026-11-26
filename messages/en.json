@@ -272,6 +272,23 @@
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
       "networkError": "Couldn’t reach the server."
+    },
+    "handoffWhatsapp": {
+      "button": "Continue in WhatsApp",
+      "title": "Continue in WhatsApp",
+      "description": "Review the message and open it in your WhatsApp. The CRM pauses Fernanda and saves the brief.",
+      "advisorLabel": "Who takes the conversation",
+      "openingLabel": "First line (fixed)",
+      "bodyLabel": "Message (editable)",
+      "loading": "Preparing the message from the conversation...",
+      "fallbackNotice": "The conversation could not be summarised with AI. A generic message is used; you can edit it.",
+      "createDeal": "Create deal in \"{pipeline}\" at stage Transferido",
+      "noPipeline": "No pipeline with a Transferido stage matches this campaign; no deal will be created.",
+      "fichaLabel": "Brief (saved as a contact note)",
+      "open": "Open in WhatsApp",
+      "cancel": "Cancel",
+      "done": "Conversation continued in {advisor}'s WhatsApp.",
+      "partialError": "WhatsApp opened, but not everything could be saved in the CRM. Check the note and the deal."
     }
   },
   "Contacts": {
