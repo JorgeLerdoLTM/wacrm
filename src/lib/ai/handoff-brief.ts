@@ -9,6 +9,8 @@
 // button always has something to show even when the model is down.
 // ============================================================
 
+import type { ChatMessage } from './types';
+
 export type Registro = 'usted' | 'tu';
 export type Producto = 'GMM' | 'Autos' | 'PPR' | 'otro';
 
@@ -189,17 +191,96 @@ function parseNivel(v: unknown): 1 | 2 | 3 | null {
   return n === 1 || n === 2 || n === 3 ? n : null;
 }
 
+function normalizeWord(w: string): string {
+  return w.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+/**
+ * Words that are legitimately capitalised in a client sentence without
+ * being a person's name: the assistant, the brand, the carrier, the
+ * product labels and a few sentence openers.
+ */
+const NAME_ALLOWLIST = new Set(
+  [
+    'Fernanda',
+    'Consorcio',
+    'Kick',
+    'Inbursa',
+    'WhatsApp',
+    'GMM',
+    'PPR',
+    'Autos',
+    'Gastos',
+    'Médicos',
+    'Mayores',
+    'Plan',
+    'Personal',
+    'Retiro',
+    'Seguro',
+    'Seguros',
+    'Auto',
+    'Usted',
+  ].map(normalizeWord)
+);
+
+/**
+ * Names the model is allowed to use in the client sentence: every word of
+ * the vetted name on file plus every capitalised word the CLIENT wrote.
+ * Assistant turns are deliberately excluded: a name that only Fernanda
+ * used is exactly the invented-name case this guards against.
+ */
+export function knownNamesFromTranscript(
+  messages: ChatMessage[],
+  contactName: string | null
+): string[] {
+  const out = new Set<string>();
+  if (contactName) {
+    for (const w of contactName.trim().split(/\s+/)) if (w) out.add(w);
+  }
+  for (const m of messages) {
+    if (m.role !== 'user') continue;
+    for (const match of m.content.matchAll(/\p{Lu}[\p{L}'’-]*/gu)) {
+      out.add(match[0]);
+    }
+  }
+  return [...out];
+}
+
+/**
+ * True when `text` contains a capitalised word, not at a sentence start
+ * and not on the allowlist, that is absent from `knownNames`. Such a word
+ * is most likely a person's name the model invented.
+ */
+function inventsName(text: string, knownNames: string[]): boolean {
+  const known = new Set(knownNames.map(normalizeWord));
+  for (const m of text.matchAll(/(^|[^\p{L}])(\p{Lu}[\p{L}'’-]*)/gu)) {
+    const idx = (m.index ?? 0) + m[1].length;
+    const before = text.slice(0, idx).replace(/[\s"'“”«»(]+$/, '');
+    if (before === '' || /[:.;¿¡?!]$/.test(before)) continue;
+    const word = normalizeWord(m[2]);
+    if (NAME_ALLOWLIST.has(word) || known.has(word)) continue;
+    return true;
+  }
+  return false;
+}
+
 /**
  * Parse the model output into a `HandoffBrief`. Tolerates code fences and
  * stray prose around the object. Anything that is not valid JSON yields
  * `fallbackBrief(producto)`. Structured fields are validated one by one;
  * `frase_cliente` is replaced by the generic sentence when it is missing,
- * too long, or leaks a postal code, an age or a price.
+ * too long, leaks a postal code, an age or a price, or (when `knownNames`
+ * is provided) names a person the client never mentioned.
  */
 export function parseHandoffBrief(
   raw: string,
-  producto: Producto
+  producto: Producto,
+  opts: { knownNames?: string[] } = {}
 ): HandoffBrief {
+  const { knownNames } = opts;
+  const unsafe = (text: string) =>
+    leaksSensitive(text) ||
+    (knownNames !== undefined && inventsName(text, knownNames));
   let data: Record<string, unknown>;
   try {
     const parsed = extractJson(raw);
@@ -220,11 +301,11 @@ export function parseHandoffBrief(
 
   const fraseRaw = asString(data.frase_cliente);
   const frase_cliente =
-    fraseRaw && !leaksSensitive(fraseRaw) ? fraseRaw : fallbackFrase(prod);
+    fraseRaw && !unsafe(fraseRaw) ? fraseRaw : fallbackFrase(prod);
 
   const preguntaRaw = asString(data.pregunta_cierre);
   const pregunta_cierre =
-    preguntaRaw && !leaksSensitive(preguntaRaw)
+    preguntaRaw && !unsafe(preguntaRaw)
       ? preguntaRaw
       : defaultPregunta(registro);
 

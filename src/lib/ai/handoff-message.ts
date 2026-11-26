@@ -59,7 +59,26 @@ export function renderOpeningLine(args: {
 }): string {
   const { contactFirstName, advisor } = args;
   const greeting = contactFirstName ? `Hola ${contactFirstName}` : 'Hola';
-  return `${greeting}, soy ${advisor}, asesor de Consorcio Kick.`;
+  return `${greeting}, soy ${advisor}, ${ADVISOR_ROLE[advisor]} de Consorcio Kick.`;
+}
+
+/** Grammatical gender of the role word per advisor (es-MX). */
+const ADVISOR_ROLE: Record<Advisor, 'asesor' | 'asesora'> = {
+  Miguel: 'asesor',
+  Eduardo: 'asesor',
+  Natalia: 'asesora',
+};
+
+export type HandoffOutcome = 'ok' | 'pause_failed' | 'partial';
+
+/**
+ * Classify the CRM write errors collected on confirm. A failed pause is
+ * the one failure that lets Fernanda keep replying on the thread the
+ * executive just took, so it outranks every other partial failure.
+ */
+export function handoffOutcome(errors: string[]): HandoffOutcome {
+  if (errors.includes('pause')) return 'pause_failed';
+  return errors.length > 0 ? 'partial' : 'ok';
 }
 
 export function renderBody(brief: HandoffBrief): string {
@@ -129,15 +148,19 @@ export function matchTransferidoStage<T extends { id: string; name: string }>(
   );
 }
 
-/** The advisor's `user_id` when exactly one profile's first name matches, else null. */
+/**
+ * The advisor's PROFILE id when exactly one profile's first name matches,
+ * else null. `deals.assigned_to` references `profiles.id` (migration 002),
+ * which is a separate uuid from the auth `user_id`; never return `user_id`.
+ */
 export function matchAdvisorProfile<
-  T extends { user_id: string; full_name: string },
+  T extends { id: string; full_name: string },
 >(profiles: T[], advisor: Advisor): string | null {
   const wanted = normalizedFirstWord(advisor);
   const matches = profiles.filter(
     (p) => normalizedFirstWord(p.full_name) === wanted
   );
-  return matches.length === 1 ? matches[0].user_id : null;
+  return matches.length === 1 ? matches[0].id : null;
 }
 
 // Re-exported so the dialog imports one module for copy + matching.

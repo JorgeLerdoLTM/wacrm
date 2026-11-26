@@ -12,6 +12,7 @@ import { contactNameForAi } from '@/lib/ai/contact-name';
 import {
   buildHandoffBriefPrompt,
   fallbackBrief,
+  knownNamesFromTranscript,
   parseHandoffBrief,
   productoFromTags,
   type HandoffBrief,
@@ -144,7 +145,16 @@ export async function POST(request: Request) {
       console.error('[ai/handoff-brief] usage log skipped:', logErr);
     }
 
-    return respond(parseHandoffBrief(generation.text, producto));
+    // Names the client never wrote (and that are not on file) are treated
+    // as invented and knock the sentence back to the generic one.
+    return respond(
+      parseHandoffBrief(generation.text, producto, {
+        knownNames: knownNamesFromTranscript(
+          messages,
+          contactNameForAi(contact?.name)
+        ),
+      })
+    );
   } catch (err) {
     return toErrorResponse(err);
   }

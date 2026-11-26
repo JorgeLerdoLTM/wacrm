@@ -6,6 +6,7 @@ import {
   dealTitle,
   defaultAdvisor,
   firstNameFromContact,
+  handoffOutcome,
   matchAdvisorProfile,
   matchPipelineForProducto,
   matchTransferidoStage,
@@ -49,10 +50,30 @@ describe('renderOpeningLine', () => {
     ).toBe('Hola Sonia, soy Miguel, asesor de Consorcio Kick.');
   });
 
-  it('omits the name when unknown', () => {
+  it('omits the name when unknown and uses the feminine role for Natalia', () => {
     expect(
       renderOpeningLine({ contactFirstName: null, advisor: 'Natalia' })
-    ).toBe('Hola, soy Natalia, asesor de Consorcio Kick.');
+    ).toBe('Hola, soy Natalia, asesora de Consorcio Kick.');
+  });
+
+  it('keeps the masculine role for Eduardo', () => {
+    expect(
+      renderOpeningLine({ contactFirstName: 'Luis', advisor: 'Eduardo' })
+    ).toBe('Hola Luis, soy Eduardo, asesor de Consorcio Kick.');
+  });
+});
+
+describe('handoffOutcome', () => {
+  it('is ok with no errors', () => {
+    expect(handoffOutcome([])).toBe('ok');
+  });
+
+  it('flags a failed pause above everything else', () => {
+    expect(handoffOutcome(['note', 'pause'])).toBe('pause_failed');
+  });
+
+  it('is partial when only CRM writes failed', () => {
+    expect(handoffOutcome(['deal'])).toBe('partial');
   });
 });
 
@@ -180,27 +201,27 @@ describe('matchTransferidoStage', () => {
 });
 
 describe('matchAdvisorProfile', () => {
-  it('returns the unique profile whose first name matches, accent-insensitive', () => {
+  it('returns the PROFILE id (deals.assigned_to references profiles.id, not auth users)', () => {
     expect(
       matchAdvisorProfile(
-        [{ user_id: 'u1', full_name: 'Miguel Morales' }],
+        [{ id: 'p1', user_id: 'u1', full_name: 'Miguel Morales' }],
         'Miguel'
       )
-    ).toBe('u1');
+    ).toBe('p1');
     expect(
       matchAdvisorProfile(
-        [{ user_id: 'u2', full_name: 'Natália Cárdenas' }],
+        [{ id: 'p2', user_id: 'u2', full_name: 'Natália Cárdenas' }],
         'Natalia'
       )
-    ).toBe('u2');
+    ).toBe('p2');
   });
 
   it('returns null when ambiguous or absent', () => {
     expect(
       matchAdvisorProfile(
         [
-          { user_id: 'u1', full_name: 'Eduardo Kick Cervantes' },
-          { user_id: 'u2', full_name: 'Eduardo Kick Gama' },
+          { id: 'p1', user_id: 'u1', full_name: 'Eduardo Kick Cervantes' },
+          { id: 'p2', user_id: 'u2', full_name: 'Eduardo Kick Gama' },
         ],
         'Eduardo'
       )

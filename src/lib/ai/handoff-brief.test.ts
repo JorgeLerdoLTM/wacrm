@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildHandoffBriefPrompt,
   fallbackBrief,
+  knownNamesFromTranscript,
   parseHandoffBrief,
   productoFromTags,
   productoLabel,
@@ -175,5 +176,80 @@ describe('parseHandoffBrief', () => {
   it('keeps the caller product when the payload product is invalid', () => {
     const raw = JSON.stringify({ ...JSON.parse(good), producto: 'Vida' });
     expect(parseHandoffBrief(raw, 'PPR').producto).toBe('PPR');
+  });
+
+  describe('invented-name guard (the "Carlos" incident)', () => {
+    const known = ['Yara', 'Borbón', 'Martínez'];
+
+    it('replaces frase_cliente when it names someone the client never wrote', () => {
+      const raw = JSON.stringify({
+        ...JSON.parse(good),
+        frase_cliente:
+          'Fernanda me pasó su conversación, Carlos: le interesa cotizar Gastos Médicos Mayores para usted.',
+      });
+      const b = parseHandoffBrief(raw, 'GMM', { knownNames: known });
+      expect(b.frase_cliente).toBe(fallbackBrief('GMM').frase_cliente);
+    });
+
+    it('keeps names that appear in the transcript or on file, case- and accent-insensitive', () => {
+      const frase =
+        'Fernanda me pasó su conversación: le interesa cotizar Gastos Médicos Mayores para usted y sus hijos, Juan y Toño.';
+      const raw = JSON.stringify({ ...JSON.parse(good), frase_cliente: frase });
+      const b = parseHandoffBrief(raw, 'GMM', {
+        knownNames: ['sonia', 'juan', 'TOÑO'],
+      });
+      expect(b.frase_cliente).toBe(frase);
+    });
+
+    it('ignores the fixed prefix, the product label, the brand and words after a colon', () => {
+      const frase =
+        'Fernanda me pasó su conversación: Le interesa el Plan Personal de Retiro de Inbursa con Consorcio Kick.';
+      const raw = JSON.stringify({ ...JSON.parse(good), frase_cliente: frase });
+      expect(
+        parseHandoffBrief(raw, 'PPR', { knownNames: [] }).frase_cliente
+      ).toBe(frase);
+    });
+
+    it('does not run when knownNames is not provided', () => {
+      const raw = JSON.stringify({
+        ...JSON.parse(good),
+        frase_cliente:
+          'Fernanda me pasó su conversación, Carlos: le interesa GMM.',
+      });
+      expect(parseHandoffBrief(raw, 'GMM').frase_cliente).toContain('Carlos');
+    });
+  });
+});
+
+describe('knownNamesFromTranscript', () => {
+  it('collects capitalised words from customer turns and the name on file, never from assistant turns', () => {
+    const names = knownNamesFromTranscript(
+      [
+        { role: 'user', content: 'No cuento con GMM' },
+        { role: 'assistant', content: 'Perfecto, Carlos. ¿Para quién sería?' },
+        { role: 'user', content: 'para mí y mis hijos Juan y Toño' },
+      ],
+      'Yara Borbón Martínez'
+    );
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'Yara',
+        'Borbón',
+        'Martínez',
+        'Juan',
+        'Toño',
+        'GMM',
+      ])
+    );
+    expect(names).not.toContain('Carlos');
+    expect(names).not.toContain('Perfecto');
+  });
+
+  it('returns only the name on file when there are no customer turns', () => {
+    expect(knownNamesFromTranscript([], 'Sonia Cruz')).toEqual([
+      'Sonia',
+      'Cruz',
+    ]);
+    expect(knownNamesFromTranscript([], null)).toEqual([]);
   });
 });
