@@ -288,7 +288,9 @@
       "open": "Open in WhatsApp",
       "cancel": "Cancel",
       "done": "Conversation continued in {advisor}'s WhatsApp.",
-      "partialError": "WhatsApp opened, but not everything could be saved in the CRM. Check the note and the deal."
+      "partialError": "WhatsApp opened, but not everything could be saved in the CRM. Check the note and the deal.",
+      "pauseError": "WhatsApp opened, but Fernanda is still active on this thread. Click \"Take over\" before writing to the client.",
+      "dealExists": "A deal already exists for this conversation. No new one will be created."
     }
   },
   "Contacts": {

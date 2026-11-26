@@ -43,6 +43,7 @@ import {
   dealTitle,
   defaultAdvisor,
   firstNameFromContact,
+  handoffOutcome,
   matchAdvisorProfile,
   matchPipelineForProducto,
   matchTransferidoStage,
@@ -150,6 +151,7 @@ function HandoffBody({
   const [pipeline, setPipeline] = useState<NamedRow | null>(null);
   const [stage, setStage] = useState<NamedRow | null>(null);
   const [createDeal, setCreateDeal] = useState(false);
+  const [existingDeal, setExistingDeal] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Load the brief, then the campaign pipeline + its Transferido stage.
@@ -196,6 +198,15 @@ function HandoffBody({
       setBody(renderBody(nextBrief));
       setFallbackNotice(notice);
 
+      // One deal per conversation: outcomes are tracked by moving that
+      // deal between stages, so a second handoff must not add a card.
+      const { data: existing } = await supabase
+        .from('deals')
+        .select('id')
+        .eq('conversation_id', conversation.id)
+        .limit(1);
+      const hasDeal = (existing?.length ?? 0) > 0;
+
       const { data: pipelines } = await supabase
         .from('pipelines')
         .select('id, name');
@@ -214,9 +225,11 @@ function HandoffBody({
         if (!alive) return;
         setPipeline(matched);
         setStage(matchedStage);
-        setCreateDeal(matchedStage !== null);
+        setCreateDeal(matchedStage !== null && !hasDeal);
       }
-      if (alive) setLoading(false);
+      if (!alive) return;
+      setExistingDeal(hasDeal);
+      setLoading(false);
     })();
 
     return () => {
@@ -263,7 +276,7 @@ function HandoffBody({
       });
       if (noteErr) errors.push('note');
 
-      if (createDeal && pipeline && stage) {
+      if (createDeal && pipeline && stage && !existingDeal) {
         const { error: dealErr } = await supabase.from('deals').insert({
           title: dealTitle(producto, contact.name || contact.phone),
           value: 0,
@@ -272,7 +285,12 @@ function HandoffBody({
           conversation_id: conversation.id,
           pipeline_id: pipeline.id,
           stage_id: stage.id,
-          assigned_to: matchAdvisorProfile(profiles, advisor),
+          // profiles.id (not auth user_id): the advisor when their first
+          // name matches exactly one profile, else the clicker (spec).
+          assigned_to:
+            matchAdvisorProfile(profiles, advisor) ??
+            currentProfile?.id ??
+            null,
           notes: ficha,
           user_id: currentUserId,
           account_id: accountId,
@@ -290,11 +308,20 @@ function HandoffBody({
       .eq('id', conversation.id);
     if (statusErr) errors.push('status');
 
+    const outcome = handoffOutcome(errors);
     onHandedOff({
-      assigned_agent_id: currentUserId ?? null,
+      // When the pause/assign call failed the thread was NOT assigned;
+      // keep the real state so the AI banner still offers "Take over".
+      assigned_agent_id:
+        outcome === 'pause_failed'
+          ? (conversation.assigned_agent_id ?? null)
+          : (currentUserId ?? null),
       status: 'pending',
     });
-    if (errors.length > 0) {
+    if (outcome === 'pause_failed') {
+      console.error('[handoff-whatsapp] pause failed:', errors);
+      toast.error(t('pauseError'));
+    } else if (outcome === 'partial') {
       console.error('[handoff-whatsapp] partial failure:', errors);
       toast.error(t('partialError'));
     } else {
@@ -369,14 +396,16 @@ function HandoffBody({
           <label className="text-foreground flex cursor-pointer items-start gap-2.5 text-xs">
             <Checkbox
               checked={createDeal}
-              disabled={!pipeline || !stage}
+              disabled={!pipeline || !stage || existingDeal}
               onCheckedChange={(checked) => setCreateDeal(checked === true)}
               className="mt-0.5"
             />
             <span>
-              {pipeline && stage
-                ? t('createDeal', { pipeline: pipeline.name })
-                : t('noPipeline')}
+              {existingDeal
+                ? t('dealExists')
+                : pipeline && stage
+                  ? t('createDeal', { pipeline: pipeline.name })
+                  : t('noPipeline')}
             </span>
           </label>
         )}

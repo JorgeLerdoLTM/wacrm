@@ -288,7 +288,9 @@
       "open": "Abrir en WhatsApp",
       "cancel": "Cancelar",
       "done": "Conversación continuada en el WhatsApp de {advisor}.",
-      "partialError": "WhatsApp se abrió, pero no se pudo guardar todo en el CRM. Revisa la nota y el trato."
+      "partialError": "WhatsApp se abrió, pero no se pudo guardar todo en el CRM. Revisa la nota y el trato.",
+      "pauseError": "WhatsApp se abrió, pero Fernanda sigue activa en esta conversación. Pícale a \"Tomar el control\" antes de escribirle al cliente.",
+      "dealExists": "Ya existe un trato para esta conversación. No se creará otro."
     }
   },
   "Contacts": {
