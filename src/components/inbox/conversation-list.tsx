@@ -37,12 +37,12 @@ interface ConversationListProps {
 }
 
 // Status dot: open = blue (Fernanda or the inbox is handling it), pending =
-// amber (an executive took it over, e.g. via "Continuar en WhatsApp").
-// Closed conversations show no dot at all. Explicit colours rather than
+// green (an executive took it over, e.g. via "Continuar en WhatsApp").
+// Closed conversations show no dot at all. The unread counter is red. Explicit colours rather than
 // bg-primary so the meaning does not change with the account theme.
 const STATUS_COLORS: Record<Exclude<ConversationStatus, "closed">, string> = {
   open: "bg-blue-500",
-  pending: "bg-amber-500",
+  pending: "bg-emerald-500",
 };
 
 
@@ -488,7 +488,7 @@ function ConversationItem({
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
             {conversation.unread_count > 0 && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-500 px-1 text-[10px] font-bold text-white">
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
                 {conversation.unread_count}
               </span>
             )}
