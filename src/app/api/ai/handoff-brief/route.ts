@@ -10,6 +10,7 @@ import { buildConversationContext } from '@/lib/ai/context';
 import { generateReply } from '@/lib/ai/generate';
 import { contactNameForAi } from '@/lib/ai/contact-name';
 import {
+  briefTranscriptMessages,
   buildHandoffBriefPrompt,
   fallbackBrief,
   knownNamesFromTranscript,
@@ -123,7 +124,13 @@ export async function POST(request: Request) {
 
     let generation: GenerateResult;
     try {
-      generation = await generateReply({ config, systemPrompt, messages });
+      // The thread is quoted inside one user message; passing it as live
+      // chat turns makes the model reply as Fernanda instead of summarising.
+      generation = await generateReply({
+        config,
+        systemPrompt,
+        messages: briefTranscriptMessages(messages),
+      });
     } catch (err) {
       const code = err instanceof AiError ? err.code : 'ai_error';
       console.error('[ai/handoff-brief] generation failed:', code);

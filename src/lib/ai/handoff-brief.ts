@@ -112,7 +112,8 @@ export function buildHandoffBriefPrompt(args: {
   const label = productoLabel(producto);
   const parts: string[] = [
     'You are an internal assistant for Consorcio Kick, a Mexican insurance brokerage. ' +
-      "You are shown a WhatsApp conversation between Fernanda, the brokerage's AI assistant (assistant turns), and a client (user turns). " +
+      'The user message contains the transcript of a WhatsApp conversation between Fernanda, the brokerage\'s AI assistant (lines labelled "Fernanda:"), and a client (lines labelled "Cliente:"). ' +
+      'You are NOT Fernanda and you are NOT talking to the client: do not continue the conversation, do not answer the client, do not ask them anything. ' +
       'A human advisor will now continue the conversation from their own WhatsApp. ' +
       'Summarise what the advisor needs and write the one sentence they will open with.',
     `Campaign product for this client: ${label} (${producto}).`,
@@ -244,6 +245,35 @@ export function knownNamesFromTranscript(
     }
   }
   return [...out];
+}
+
+/**
+ * Fold the thread into ONE user message that quotes the transcript.
+ *
+ * Passing the thread as real user/assistant turns makes the model play
+ * Fernanda and produce the next reply ("¿Con cuál aseguradora lo tiene?")
+ * instead of the JSON summary, because the chat shape overrides the
+ * system prompt (reproduced 2026-11-30 with Haiku 4.5). Quoting the
+ * transcript as text, labelled per speaker and closed by an explicit
+ * instruction, makes "the model's turn" the summary itself.
+ */
+export function briefTranscriptMessages(
+  messages: ChatMessage[]
+): ChatMessage[] {
+  const lines = messages.map((m) => {
+    const speaker = m.role === 'user' ? 'Cliente' : 'Fernanda';
+    return `${speaker}: ${m.content.replace(/\s+/g, ' ').trim()}`;
+  });
+  const transcript = lines.length > 0 ? lines.join('\n') : '(sin mensajes)';
+  return [
+    {
+      role: 'user',
+      content:
+        'Transcript of the WhatsApp conversation, oldest first:\n\n' +
+        transcript +
+        '\n\nEnd of transcript. Now return ONLY the JSON object described in your instructions.',
+    },
+  ];
 }
 
 /**

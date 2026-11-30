@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildHandoffBriefPrompt,
+  briefTranscriptMessages,
   fallbackBrief,
   knownNamesFromTranscript,
   parseHandoffBrief,
@@ -251,5 +252,33 @@ describe('knownNamesFromTranscript', () => {
       'Cruz',
     ]);
     expect(knownNamesFromTranscript([], null)).toEqual([]);
+  });
+});
+
+describe('briefTranscriptMessages', () => {
+  it('folds the whole thread into ONE user message so the model summarises instead of replying as Fernanda', () => {
+    const out = briefTranscriptMessages([
+      { role: 'user', content: 'Hola Fernanda' },
+      { role: 'assistant', content: '¿Cuenta con GMM?' },
+      { role: 'user', content: 'Ya cuento con uno' },
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0].role).toBe('user');
+    const text = out[0].content;
+    expect(text.indexOf('Cliente: Hola Fernanda')).toBeGreaterThan(-1);
+    expect(text.indexOf('Fernanda: ¿Cuenta con GMM?')).toBeGreaterThan(
+      text.indexOf('Cliente: Hola Fernanda')
+    );
+    expect(text.indexOf('Cliente: Ya cuento con uno')).toBeGreaterThan(
+      text.indexOf('Fernanda: ¿Cuenta con GMM?')
+    );
+    expect(text).toMatch(/JSON/);
+  });
+
+  it('never ends on a bare customer turn (no chat continuation cue)', () => {
+    const out = briefTranscriptMessages([
+      { role: 'user', content: 'Ya cuento con uno' },
+    ]);
+    expect(out[0].content.trim().endsWith('Ya cuento con uno')).toBe(false);
   });
 });
