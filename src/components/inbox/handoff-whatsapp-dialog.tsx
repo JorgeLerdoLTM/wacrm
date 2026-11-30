@@ -28,7 +28,8 @@ import {
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Loader2, MessageCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { WhatsappIcon } from '@/components/brand/whatsapp-icon';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import {
@@ -97,7 +98,7 @@ export function HandoffWhatsappDialog({
       <DialogContent className="border-border bg-popover sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-popover-foreground flex items-center gap-2">
-            <MessageCircle className="text-primary h-4 w-4" />
+            <WhatsappIcon className="h-4 w-4 text-[#25D366]" />
             {t('title')}
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
@@ -427,8 +428,8 @@ function HandoffBody({
           {t('cancel')}
         </Button>
         {loading || !brief ? (
-          <Button disabled>
-            <MessageCircle className="h-4 w-4" />
+          <Button disabled className="bg-[#25D366] text-white">
+            <WhatsappIcon className="h-4 w-4" />
             {t('open')}
           </Button>
         ) : (
@@ -440,13 +441,14 @@ function HandoffBody({
             aria-disabled={saving}
             className={cn(
               buttonVariants({ variant: 'default' }),
+              'bg-[#25D366] text-white hover:bg-[#1DA851]',
               saving && 'pointer-events-none opacity-60'
             )}
           >
             {saving ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <MessageCircle className="h-4 w-4" />
+              <WhatsappIcon className="h-4 w-4" />
             )}
             {t('open')}
           </a>

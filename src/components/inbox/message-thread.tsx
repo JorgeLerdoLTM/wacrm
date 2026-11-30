@@ -27,8 +27,8 @@ import {
   RefreshCw,
   PanelRightOpen,
   PanelRightClose,
-  MessageCircle,
 } from "lucide-react";
+import { WhatsappIcon } from "@/components/brand/whatsapp-icon";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
@@ -975,9 +975,9 @@ export function MessageThread({
             type="button"
             onClick={() => setHandoffOpen(true)}
             title={tHandoff("button")}
-            className="inline-flex h-7 items-center justify-center gap-1 rounded-md px-2 text-xs text-primary hover:bg-muted"
+            className="inline-flex h-7 items-center justify-center gap-1.5 rounded-md bg-[#25D366] px-2.5 text-xs font-medium text-white transition-colors hover:bg-[#1DA851]"
           >
-            <MessageCircle className="h-3 w-3" />
+            <WhatsappIcon className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{tHandoff("button")}</span>
           </button>
 
